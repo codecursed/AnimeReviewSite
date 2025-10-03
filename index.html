@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniVILLA - Anime Reviews</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #0a0a0a;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #ffffff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .anime-card {
+            background: #0f0f0f;
+            border: 1px solid #1a1a1a;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .anime-card:hover {
+            border-color: #333;
+            transform: translateY(-4px);
+        }
+        
+        .loading {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .search-input {
+            background: #0f0f0f;
+            border: 1px solid #1a1a1a;
+            color: #ffffff;
+            transition: all 0.3s ease;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #333;
+        }
+        
+        .btn-primary {
+            background: #ffffff;
+            color: #0a0a0a;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid #333;
+            color: #ffffff;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            border-color: #555;
+            background: #1a1a1a;
+        }
+        
+        .stat-card {
+            background: #0f0f0f;
+            border: 1px solid #1a1a1a;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .star-rating {
+            color: #ffd700;
+        }
+
+        /* Added styles for horizontal scrolling characters section */
+        .characters-scroll-container {
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        
+        .characters-scroll-container::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .character-card {
+            background: #0f0f0f;
+            border: 1px solid #1a1a1a;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            min-width: 200px;
+            flex-shrink: 0;
+        }
+        
+        .character-card:hover {
+            border-color: #333;
+            transform: scale(1.05);
+        }
+        
+        .scroll-button {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .scroll-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Updated character carousel styles for full-space display */
+        .character-carousel-container {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            overflow: hidden;
+        }
+        
+        .character-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.6s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .character-slide.active {
+            opacity: 1;
+        }
+        
+        .character-content {
+            display: flex;
+            align-items: center;
+            gap: 3rem;
+            max-width: 1200px;
+            width: 100%;
+            padding: 0 2rem;
+        }
+        
+        .character-image-wrapper {
+            flex: 0 0 400px;
+            height: 500px;
+            border-radius: 1rem;
+            overflow: hidden;
+            border: 2px solid #1a1a1a;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        .character-image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .character-info {
+            flex: 1;
+            color: white;
+        }
+        
+        .character-info h3 {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+        
+        .character-info .favorites {
+            font-size: 1.25rem;
+            color: #a0a0a0;
+            margin-bottom: 1.5rem;
+        }
+        
+        .character-info .about {
+            font-size: 1rem;
+            color: #d0d0d0;
+            line-height: 1.6;
+            max-width: 600px;
+        }
+        
+        .carousel-nav-button {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        
+        .carousel-nav-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-50%) scale(1.1);
+        }
+        
+        .carousel-nav-button.prev {
+            left: 2rem;
+        }
+        
+        .carousel-nav-button.next {
+            right: 2rem;
+        }
+        
+        .carousel-indicators {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+        
+        .carousel-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .carousel-indicator.active {
+            background: white;
+            width: 30px;
+            border-radius: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .character-content {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .character-image-wrapper {
+                flex: 0 0 300px;
+                height: 400px;
+            }
+            
+            .character-info h3 {
+                font-size: 2rem;
+            }
+            
+            .carousel-nav-button {
+                width: 50px;
+                height: 50px;
+                font-size: 1.5rem;
+            }
+            
+            .carousel-nav-button.prev {
+                left: 1rem;
+            }
+            
+            .carousel-nav-button.next {
+                right: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="border-b border-gray-900 sticky top-0 bg-[#0a0a0a] z-50">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-8">
+                    <h1 class="text-2xl font-bold">AniviLLA </h1>
+                    <div class="hidden md:flex space-x-6 text-sm">
+                        <a href="#" onclick="event.preventDefault(); scrollToAnime(); loadPopularAnime();" class="text-gray-400 hover:text-white transition">Trending</a>
+                        <a href="#" onclick="event.preventDefault(); scrollToAnime(); loadTopAnime();" class="text-gray-400 hover:text-white transition">Top Rated</a>
+                        <a href="#" onclick="event.preventDefault(); scrollToAnime(); loadAiringAnime();" class="text-gray-400 hover:text-white transition">Airing</a>
+                         <!-- CHANGE: Added Watchlist and Reviews links -->
+                        <a href="#" onclick="event.preventDefault(); showWatchlist();" class="text-gray-400 hover:text-white transition">Watchlist</a>
+                        <a href="#" onclick="event.preventDefault(); showReviews();" class="text-gray-400 hover:text-white transition">Reviews</a>
+                    </div>
+                </div>
+                <button onclick="openSignInModal()" class="btn-primary px-6 py-2 rounded-full text-sm font-medium">
+                    Sign In
+                </button>
+            </div>
+        </nav>
+    </header>
+
+     
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div class="text-center max-w-4xl mx-auto">
+            <p class="text-sm text-gray-400 mb-4 tracking-wider uppercase">a little World of anime<3</p>
+            <h2 class="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+                Discover and review<br/>
+                <span class="gradient-text">your favorite anime</span>
+            </h2>
+            <p class="text-lg text-gray-400 mb-8 max-w-2xl mx-auto leading-relaxed">
+            Come join our cozy little anime world and make yourself at home in AniviLLA!💜
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="scrollToAnime()" class="btn-primary px-8 py-3 rounded-full font-medium">
+                    Browse Anime
+                </button>
+                <a href="about.html" class="btn-secondary px-8 py-3 rounded-full font-medium inline-block">
+                    Learn More
+                </a>
+            </div>
+        </div>
+    </section>
+
+     
+    
+     
+    <section id="anime-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="mb-8">
+            <h3 class="text-3xl font-bold mb-6">Explore Anime</h3>
+            <div class="flex flex-col md:flex-row gap-4">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Search anime titles..." 
+                    class="search-input flex-1 px-6 py-3 rounded-full"
+                />
+                <button onclick="searchAnime()" class="btn-primary px-8 py-3 rounded-full font-medium">
+                    Search
+                </button>
+            </div>
+        </div>
+
+         
+        <div class="flex flex-wrap gap-3 mb-8">
+            <button onclick="loadTopAnime()" class="btn-secondary px-6 py-2 rounded-full text-sm">
+                Top Rated
+            </button>
+            <button onclick="loadAiringAnime()" class="btn-secondary px-6 py-2 rounded-full text-sm">
+                Currently Airing
+            </button>
+            <button onclick="loadUpcomingAnime()" class="btn-secondary px-6 py-2 rounded-full text-sm">
+                Upcoming
+            </button>
+            <button onclick="loadPopularAnime()" class="btn-secondary px-6 py-2 rounded-full text-sm">
+                Most Popular
+            </button>
+        </div>
+
+         
+        <div id="loadingState" class="text-center py-20 hidden">
+            <div class="loading text-gray-400 text-lg">Loading anime data...</div>
+        </div>
+
+         
+        <div id="animeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+             Anime cards will be inserted here 
+        </div>
+    </section>
+
+      
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 mt-12">
+        <div class="mb-8">
+            <h3 class="text-3xl font-bold mb-2">Popular Characters</h3>
+            <p class="text-gray-400">Discover the most beloved anime characters</p>
+        </div>
+
+        <div class="character-carousel-container bg-[#0f0f0f] border border-gray-900 rounded-2xl">
+            <div id="characterCarousel">
+                <!-- Character slides will be inserted here -->
+            </div>
+            
+            <button onclick="changeCharacterSlide(-1)" class="carousel-nav-button prev">‹</button>
+            <button onclick="changeCharacterSlide(1)" class="carousel-nav-button next">›</button>
+            
+            <div id="carouselIndicators" class="carousel-indicators">
+                <!-- Indicators will be inserted here -->
+            </div>
+        </div>
+    </section>
+
+    
+    <div id="animeModal" class="modal">
+        <div class="max-w-4xl mx-auto p-4 my-8 w-full">
+            <div class="bg-[#0f0f0f] border border-gray-900 rounded-2xl overflow-hidden">
+                <div class="relative">
+                    <button onclick="closeModal()" class="absolute top-4 right-4 text-white bg-black bg-opacity-50 hover:bg-opacity-75 rounded-full w-10 h-10 flex items-center justify-center z-10">
+                        ✕
+                    </button>
+                    <div id="modalContent">
+                         Modal content will be inserted here 
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+     
+    <div id="signInModal" class="modal">
+        <div class="max-w-md mx-auto p-4 my-20 w-full">
+            <div class="bg-[#0f0f0f] border border-gray-900 rounded-2xl overflow-hidden p-8">
+                <div class="relative">
+                    <button onclick="closeSignInModal()" class="absolute top-0 right-0 text-white hover:text-gray-300 text-2xl">
+                        ✕
+                    </button>
+                    <h2 class="text-3xl font-bold mb-6 text-center">Sign In</h2>
+                    <form onsubmit="handleSignIn(event)" class="space-y-4">
+                        <div>
+                            <label for="email" class="block text-sm text-gray-400 mb-2">Email</label>
+                            <input 
+                                type="email" 
+                                id="email" 
+                                required 
+                                class="search-input w-full px-4 py-3 rounded-lg"
+                                placeholder="your@email.com"
+                            />
+                        </div>
+                        <div>
+                            <label for="password" class="block text-sm text-gray-400 mb-2">Password</label>
+                            <input 
+                                type="password" 
+                                id="password" 
+                                required 
+                                class="search-input w-full px-4 py-3 rounded-lg"
+                                placeholder="Enter your password"
+                            />
+                        </div>
+                        <button type="submit" class="btn-primary w-full px-6 py-3 rounded-full font-medium mt-6">
+                            Sign In
+                        </button>
+                    </form>
+                    <p class="text-center text-sm text-gray-400 mt-4">
+                        Don't have an account? <a href="#" class="text-white hover:underline">Sign up</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+     
+    <div id="reviewModal" class="modal">
+        <div class="max-w-2xl mx-auto p-4 my-20 w-full">
+            <div class="bg-[#0f0f0f] border border-gray-900 rounded-2xl overflow-hidden p-8">
+                <div class="relative">
+                    <button onclick="closeReviewModal()" class="absolute top-0 right-0 text-white hover:text-gray-300 text-2xl">
+                        ✕
+                    </button>
+                    <h2 class="text-3xl font-bold mb-2 text-center">Write a Review</h2>
+                    <p id="reviewAnimeTitle" class="text-center text-gray-400 mb-6"></p>
+                    <form onsubmit="handleReviewSubmit(event)" class="space-y-4">
+                        <div>
+                            <label for="reviewRating" class="block text-sm text-gray-400 mb-2">Rating (1-10)</label>
+                            <input 
+                                type="number" 
+                                id="reviewRating" 
+                                min="1" 
+                                max="10" 
+                                required 
+                                class="search-input w-full px-4 py-3 rounded-lg"
+                                placeholder="Rate from 1 to 10"
+                            />
+                        </div>
+                        <div>
+                            <label for="reviewText" class="block text-sm text-gray-400 mb-2">Your Review</label>
+                            <textarea 
+                                id="reviewText" 
+                                required 
+                                rows="6"
+                                class="search-input w-full px-4 py-3 rounded-lg resize-none"
+                                placeholder="Share your thoughts about this anime..."
+                            ></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary w-full px-6 py-3 rounded-full font-medium mt-6">
+                            Submit Review
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+     
+    <footer class="border-t border-gray-900 mt-20">
+         
+        <div class="bg-[#0f0f0f] border-b border-gray-900">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <h4 class="text-2xl font-bold mb-6 text-center">Browse by Genre</h4>
+                <div class="flex flex-wrap justify-center gap-3" id="genreFooter">
+                     Genre buttons will be inserted here 
+                </div>
+            </div>
+        </div>
+        
+          <!-- CHANGE: Updated image paths to use actual image files instead of placeholders -->
+        <div class="bg-[#0a0a0a] border-b border-gray-900">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <h4 class="text-xl font-bold mb-6 text-center text-gray-300">From the Creator's Shelf</h4>
+                <div class="flex flex-wrap justify-center items-center gap-8">
+                    <!-- Sugar Apple Fairy Tale -->
+                    <div class="flex items-center gap-3">
+                        <img src="images/sugar-apple.png" alt="Sugar Apple Fairy Tale" class="w-[60px] h-[80px] rounded object-cover border border-gray-800" />
+                        <span class="text-sm text-gray-400">Sugar Apple Fairy Tale</span>
+                    </div>
+                    
+                    <!-- Haikyu -->
+                    <div class="flex items-center gap-3">
+                        <img src="images/haikyu.jpg" alt="Haikyu" class="w-[60px] h-[80px] rounded object-cover border border-gray-800" />
+                        <span class="text-sm text-gray-400">Haikyu</span>
+                    </div>
+                    
+                    <!-- Sasaki to Miyano -->
+                    <div class="flex items-center gap-3">
+                        <img src="images/sasaki-miyano.jpg" alt="Sasaki to Miyano" class="w-[60px] h-[80px] rounded object-cover border border-gray-800" />
+                        <span class="text-sm text-gray-400">Sasaki to Miyano</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+         
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="text-center space-y-2">
+                <p class="text-sm text-gray-400">© 2025 AnimeVerse • Data powered by Jikan API</p>
+                <p class="text-sm text-gray-400">Made with ❤️ by Kaniksha</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // API Configuration
+        const API_BASE = 'https://api.jikan.moe/v4';
+        let currentPage = 1;
+
+        const popularGenres = [
+            { id: 1, name: 'Action' },
+            { id: 2, name: 'Adventure' },
+            { id: 4, name: 'Comedy' },
+            { id: 8, name: 'Drama' },
+            { id: 10, name: 'Fantasy' },
+            { id: 14, name: 'Horror' },
+            { id: 22, name: 'Romance' },
+            { id: 24, name: 'Sci-Fi' },
+            { id: 36, name: 'Slice of Life' },
+            { id: 37, name: 'Supernatural' },
+            { id: 41, name: 'Thriller' },
+            { id: 7, name: 'Mystery' }
+        ];
+
+        // Initialize - Load top anime on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTopAnime();
+            initializeGenreFooter();
+            loadPopularCharacters(); // Added character loading on page load
+        });
+
+        function initializeGenreFooter() {
+            const genreFooter = document.getElementById('genreFooter');
+            genreFooter.innerHTML = '';
+
+            popularGenres.forEach(genre => {
+                const button = document.createElement('button');
+                button.className = 'btn-secondary px-5 py-2 rounded-full text-sm font-medium hover:scale-105 transition-transform';
+                button.textContent = genre.name;
+                button.onclick = () => loadAnimeByGenre(genre.id, genre.name);
+                genreFooter.appendChild(button);
+            });
+        }
+
+        async function loadAnimeByGenre(genreId, genreName) {
+            // Scroll to anime section
+            scrollToAnime();
+            
+            showLoading();
+            try {
+                const response = await fetch(`${API_BASE}/anime?genres=${genreId}&order_by=score&sort=desc&limit=20`);
+                const data = await response.json();
+                displayAnime(data.data);
+                
+                // Update search input to show current filter
+                document.getElementById('searchInput').placeholder = `Showing ${genreName} anime...`;
+            } catch (error) {
+                console.error('[v0] Error loading anime by genre:', error);
+                hideLoading();
+                alert('Failed to load anime by genre. Please try again.');
+            }
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchAnime();
+            }
+        });
+
+        function scrollToAnime() {
+            document.getElementById('anime-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showLoading() {
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('animeGrid').innerHTML = '';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingState').classList.add('hidden');
+        }
+
+        async function searchAnime() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return;
+
+            showLoading();
+            try {
+                const response = await fetch(`${API_BASE}/anime?q=${encodeURIComponent(query)}&limit=20`);
+                const data = await response.json();
+                displayAnime(data.data);
+            } catch (error) {
+                console.error('[v0] Error searching anime:', error);
+                hideLoading();
+                alert('Failed to search anime. Please try again.');
+            }
+        }
+
+        async function loadTopAnime() {
+            showLoading();
+            try {
+                const response = await fetch(`${API_BASE}/top/anime?limit=20`);
+                const data = await response.json();
+                displayAnime(data.data);
+            } catch (error) {
+                console.error('[v0] Error loading top anime:', error);
+                hideLoading();
+                alert('Failed to load anime. Please try again.');
+            }
+        }
+
+        async function loadAiringAnime() {
+            showLoading();
+            try {
+                const response = await fetch(`${API_BASE}/seasons/now?limit=20`);
+                const data = await response.json();
+                displayAnime(data.data);
+            } catch (error) {
+                console.error('[v0] Error loading airing anime:', error);
+                hideLoading();
+            }
+        }
+
+        async function loadUpcomingAnime() {
+            showLoading();
+            try {
+                const response = await fetch(`${API_BASE}/seasons/upcoming?limit=20`);
+                const data = await response.json();
+                displayAnime(data.data);
+            } catch (error) {
+                console.error('[v0] Error loading upcoming anime:', error);
+                hideLoading();
+            }
+        }
+
+        async function loadPopularAnime() {
+            showLoading();
+            try {
+                const response = await fetch(`${API_BASE}/top/anime?filter=bypopularity&limit=20`);
+                const data = await response.json();
+                displayAnime(data.data);
+            } catch (error) {
+                console.error('[v0] Error loading popular anime:', error);
+                hideLoading();
+            }
+        }
+
+        function displayAnime(animeList) {
+            hideLoading();
+            const grid = document.getElementById('animeGrid');
+            grid.innerHTML = '';
+
+            if (!animeList || animeList.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-gray-400 py-20">No anime found.</p>';
+                return;
+            }
+
+            animeList.forEach(anime => {
+                const card = createAnimeCard(anime);
+                grid.appendChild(card);
+            });
+        }
+
+        function createAnimeCard(anime) {
+            const card = document.createElement('div');
+            card.className = 'anime-card rounded-xl overflow-hidden';
+            card.onclick = () => showAnimeDetails(anime.mal_id);
+
+            const imageUrl = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || '/placeholder.svg?height=400&width=300';
+            const title = anime.title || anime.title_english || 'Unknown Title';
+            const score = anime.score || 'N/A';
+            const year = anime.year || anime.aired?.prop?.from?.year || 'TBA';
+            const type = anime.type || 'Unknown';
+
+            card.innerHTML = `
+                <div class="relative aspect-[3/4] overflow-hidden bg-gray-900">
+                    <img src="${imageUrl}" alt="${title}" class="w-full h-full object-cover" loading="lazy" />
+                    <div class="absolute top-3 right-3 bg-black bg-opacity-75 px-3 py-1 rounded-full text-sm font-semibold">
+                        <span class="star-rating">★</span> ${score}
+                    </div>
+                </div>
+                <div class="p-4">
+                    <h3 class="font-semibold text-lg mb-2 line-clamp-2">${title}</h3>
+                    <div class="flex items-center justify-between text-sm text-gray-400">
+                        <span>${type}</span>
+                        <span>${year}</span>
+                    </div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        async function showAnimeDetails(malId) {
+            const modal = document.getElementById('animeModal');
+            const modalContent = document.getElementById('modalContent');
+            
+            modal.classList.add('active');
+            modalContent.innerHTML = '<div class="p-20 text-center text-gray-400">Loading...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/anime/${malId}/full`);
+                const data = await response.json();
+                const anime = data.data;
+
+                const imageUrl = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
+                const title = anime.title || 'Unknown Title';
+                const titleEnglish = anime.title_english || '';
+                const score = anime.score || 'N/A';
+                const rank = anime.rank || 'N/A';
+                const popularity = anime.popularity || 'N/A';
+                const synopsis = anime.synopsis || 'No synopsis available.';
+                const episodes = anime.episodes || 'Unknown';
+                const status = anime.status || 'Unknown';
+                const aired = anime.aired?.string || 'Unknown';
+                const genres = anime.genres?.map(g => g.name).join(', ') || 'Unknown';
+                const studios = anime.studios?.map(s => s.name).join(', ') || 'Unknown';
+
+                const isInWatchlist = checkIfInWatchlist(malId);
+
+                modalContent.innerHTML = `
+                    <div class="grid md:grid-cols-3 gap-6 p-6">
+                        <div class="md:col-span-1">
+                            <img src="${imageUrl}" alt="${title}" class="w-full rounded-lg" />
+                        </div>
+                        <div class="md:col-span-2">
+                            <h2 class="text-3xl font-bold mb-2">${title}</h2>
+                            ${titleEnglish ? `<p class="text-gray-400 mb-4">${titleEnglish}</p>` : ''}
+                            
+                            <div class="flex flex-wrap gap-4 mb-6">
+                                <div class="stat-card px-4 py-2 rounded-lg">
+                                    <p class="text-sm text-gray-400">Score</p>
+                                    <p class="text-xl font-bold"><span class="star-rating">★</span> ${score}</p>
+                                </div>
+                                <div class="stat-card px-4 py-2 rounded-lg">
+                                    <p class="text-sm text-gray-400">Rank</p>
+                                    <p class="text-xl font-bold">#${rank}</p>
+                                </div>
+                                <div class="stat-card px-4 py-2 rounded-lg">
+                                    <p class="text-sm text-gray-400">Popularity</p>
+                                    <p class="text-xl font-bold">#${popularity}</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4 mb-6">
+                                <div>
+                                    <p class="text-sm text-gray-400 mb-1">Episodes</p>
+                                    <p class="font-medium">${episodes}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-400 mb-1">Status</p>
+                                    <p class="font-medium">${status}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-400 mb-1">Aired</p>
+                                    <p class="font-medium">${aired}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-400 mb-1">Genres</p>
+                                    <p class="font-medium">${genres}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-400 mb-1">Studios</p>
+                                    <p class="font-medium">${studios}</p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <p class="text-sm text-gray-400 mb-2">Synopsis</p>
+                                <p class="text-gray-300 leading-relaxed">${synopsis}</p>
+                            </div>
+
+                            <div class="mt-6 flex gap-3">
+                                <button onclick="addToWatchlist(${malId}, '${title.replace(/'/g, "\\'")}', '${imageUrl}')" class="btn-primary px-6 py-3 rounded-full font-medium flex-1">
+                                    ${isInWatchlist ? '✓ In Watchlist' : 'Add to Watchlist'}
+                                </button>
+                                <button onclick="openReviewModal(${malId}, '${title.replace(/'/g, "\\'")}', '${imageUrl}')" class="btn-secondary px-6 py-3 rounded-full font-medium flex-1">
+                                    Write Review
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('[v0] Error loading anime details:', error);
+                modalContent.innerHTML = '<div class="p-20 text-center text-red-400">Failed to load anime details.</div>';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('animeModal').classList.remove('active');
+        }
+
+        // Sign In Modal Functions
+        function openSignInModal() {
+            document.getElementById('signInModal').classList.add('active');
+        }
+
+        function closeSignInModal() {
+            document.getElementById('signInModal').classList.remove('active');
+        }
+
+        function handleSignIn(event) {
+            event.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            // Simulate sign in (in a real app, this would call an API)
+            alert(`Welcome back! Signed in as ${email}`);
+            closeSignInModal();
+            
+            // Clear form
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Watchlist Functions
+        const WATCHLIST_KEY = 'animeverse_watchlist';
+        const REVIEWS_KEY = 'animeverse_reviews';
+        let currentAnimeForReview = null;
+
+        function checkIfInWatchlist(malId) {
+            const watchlist = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || '[]');
+            return watchlist.some(anime => anime.malId === malId);
+        }
+
+        function addToWatchlist(malId, title, imageUrl) {
+            const watchlist = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || '[]');
+            
+            // Check if already in watchlist
+            if (watchlist.some(anime => anime.malId === malId)) {
+                alert('This anime is already in your watchlist!');
+                return;
+            }
+            
+            // Add to watchlist
+            watchlist.push({
+                malId: malId,
+                title: title,
+                imageUrl: imageUrl,
+                addedAt: new Date().toISOString()
+            });
+            
+            localStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlist));
+            alert(`"${title}" has been added to your watchlist!`);
+            
+            // Refresh the modal to update button text
+            showAnimeDetails(malId);
+        }
+
+        // CHANGE: Added function to display watchlist
+        function showWatchlist() {
+            scrollToAnime();
+            hideLoading();
+            const grid = document.getElementById('animeGrid');
+            const watchlist = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || '[]');
+            
+            // Update search input placeholder
+            document.getElementById('searchInput').placeholder = 'Your Watchlist';
+            
+            if (watchlist.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-20">
+                        <p class="text-gray-400 text-lg mb-4">Your watchlist is empty</p>
+                        <p class="text-gray-500 text-sm">Add anime to your watchlist to see them here!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            grid.innerHTML = '';
+            
+            watchlist.forEach(anime => {
+                const card = document.createElement('div');
+                card.className = 'anime-card rounded-xl overflow-hidden';
+                card.onclick = () => showAnimeDetails(anime.malId);
+                
+                const addedDate = new Date(anime.addedAt).toLocaleDateString();
+                
+                card.innerHTML = `
+                    <div class="relative aspect-[3/4] overflow-hidden bg-gray-900">
+                        <img src="${anime.imageUrl}" alt="${anime.title}" class="w-full h-full object-cover" loading="lazy" />
+                        <div class="absolute top-3 right-3 bg-black bg-opacity-75 px-3 py-1 rounded-full text-xs">
+                            ✓ In Watchlist
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-semibold text-lg mb-2 line-clamp-2">${anime.title}</h3>
+                        <div class="flex items-center justify-between text-sm text-gray-400">
+                            <span>Added ${addedDate}</span>
+                            <button onclick="event.stopPropagation(); removeFromWatchlist(${anime.malId})" class="text-red-400 hover:text-red-300 transition">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // CHANGE: Added function to remove from watchlist
+        function removeFromWatchlist(malId) {
+            const watchlist = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || '[]');
+            const updatedWatchlist = watchlist.filter(anime => anime.malId !== malId);
+            localStorage.setItem(WATCHLIST_KEY, JSON.stringify(updatedWatchlist));
+            showWatchlist(); // Refresh the display
+        }
+
+        // CHANGE: Added function to display reviews
+        function showReviews() {
+            scrollToAnime();
+            hideLoading();
+            const grid = document.getElementById('animeGrid');
+            const reviews = JSON.parse(localStorage.getItem(REVIEWS_KEY) || '[]');
+            
+            // Update search input placeholder
+            document.getElementById('searchInput').placeholder = 'Your Reviews';
+            
+            if (reviews.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-20">
+                        <p class="text-gray-400 text-lg mb-4">You haven't written any reviews yet</p>
+                        <p class="text-gray-500 text-sm">Start reviewing anime to see them here!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            grid.innerHTML = '';
+            
+            // Sort reviews by date (newest first)
+            reviews.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            
+            reviews.forEach(review => {
+                const card = document.createElement('div');
+                card.className = 'anime-card rounded-xl overflow-hidden';
+                
+                const reviewDate = new Date(review.createdAt).toLocaleDateString();
+                
+                card.innerHTML = `
+                    <div class="relative aspect-[3/4] overflow-hidden bg-gray-900">
+                        <img src="${review.imageUrl}" alt="${review.title}" class="w-full h-full object-cover" loading="lazy" />
+                        <div class="absolute top-3 right-3 bg-black bg-opacity-75 px-3 py-1 rounded-full text-sm font-semibold">
+                            <span class="star-rating">★</span> ${review.rating}/10
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-semibold text-lg mb-2 line-clamp-1">${review.title}</h3>
+                        <p class="text-sm text-gray-400 mb-2 line-clamp-3">${review.review}</p>
+                        <div class="flex items-center justify-between text-xs text-gray-500">
+                            <span>Reviewed ${reviewDate}</span>
+                            <button onclick="event.stopPropagation(); deleteReview('${review.createdAt}')" class="text-red-400 hover:text-red-300 transition">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                // Make card clickable to view anime details
+                card.onclick = (e) => {
+                    if (!e.target.closest('button')) {
+                        showAnimeDetails(review.malId);
+                    }
+                };
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // CHANGE: Added function to delete a review
+        function deleteReview(createdAt) {
+            if (!confirm('Are you sure you want to delete this review?')) return;
+            
+            const reviews = JSON.parse(localStorage.getItem(REVIEWS_KEY) || '[]');
+            const updatedReviews = reviews.filter(review => review.createdAt !== createdAt);
+            localStorage.setItem(REVIEWS_KEY, JSON.stringify(updatedReviews));
+            showReviews(); // Refresh the display
+        }
+
+
+        // Popular Characters Functions
+        let charactersData = [];
+        let currentCharacterIndex = 0;
+
+        async function loadPopularCharacters() {
+            const carousel = document.getElementById('characterCarousel');
+            carousel.innerHTML = '<div class="character-slide active"><div class="text-center text-gray-400 py-20">Loading characters...</div></div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/top/characters?limit=15`);
+                const data = await response.json();
+                charactersData = data.data;
+                displayCharacterCarousel();
+            } catch (error) {
+                console.error('[v0] Error loading characters:', error);
+                carousel.innerHTML = '<div class="character-slide active"><div class="text-center text-red-400 py-20">Failed to load characters.</div></div>';
+            }
+        }
+
+        function displayCharacterCarousel() {
+            const carousel = document.getElementById('characterCarousel');
+            const indicators = document.getElementById('carouselIndicators');
+            carousel.innerHTML = '';
+            indicators.innerHTML = '';
+
+            if (!charactersData || charactersData.length === 0) {
+                carousel.innerHTML = '<div class="character-slide active"><div class="text-center text-gray-400 py-20">No characters found.</div></div>';
+                return;
+            }
+
+            charactersData.forEach((character, index) => {
+                const slide = createCharacterSlide(character, index);
+                carousel.appendChild(slide);
+
+                // Create indicator
+                const indicator = document.createElement('div');
+                indicator.className = `carousel-indicator ${index === 0 ? 'active' : ''}`;
+                indicator.onclick = () => goToCharacterSlide(index);
+                indicators.appendChild(indicator);
+            });
+
+            // Auto-advance carousel every 5 seconds
+            setInterval(() => {
+                changeCharacterSlide(1);
+            }, 5000);
+        }
+
+        function createCharacterSlide(character, index) {
+            const slide = document.createElement('div');
+            slide.className = `character-slide ${index === 0 ? 'active' : ''}`;
+
+            const imageUrl = character.images?.webp?.image_url || 
+                            character.images?.jpg?.large_image_url || 
+                            character.images?.jpg?.image_url || 
+                            '/placeholder.svg?height=500&width=400';
+            const name = character.name || 'Unknown Character';
+            const favorites = character.favorites || 0;
+            const about = character.about ? character.about.substring(0, 300) + '...' : 'A beloved character from the anime universe.';
+
+            slide.innerHTML = `
+                <div class="character-content">
+                    <div class="character-image-wrapper">
+                        <img src="${imageUrl}" alt="${name}" loading="lazy" />
+                    </div>
+                    <div class="character-info">
+                        <h3>${name}</h3>
+                        <div class="favorites">❤️ ${favorites.toLocaleString()} favorites</div>
+                        <div class="about">${about}</div>
+                    </div>
+                </div>
+            `;
+
+            return slide;
+        }
+
+        function changeCharacterSlide(direction) {
+            const slides = document.querySelectorAll('.character-slide');
+            const indicators = document.querySelectorAll('.carousel-indicator');
+            
+            slides[currentCharacterIndex].classList.remove('active');
+            indicators[currentCharacterIndex].classList.remove('active');
+            
+            currentCharacterIndex = (currentCharacterIndex + direction + charactersData.length) % charactersData.length;
+            
+            slides[currentCharacterIndex].classList.add('active');
+            indicators[currentCharacterIndex].classList.add('active');
+        }
+
+        function goToCharacterSlide(index) {
+            const slides = document.querySelectorAll('.character-slide');
+            const indicators = document.querySelectorAll('.carousel-indicator');
+            
+            slides[currentCharacterIndex].classList.remove('active');
+            indicators[currentCharacterIndex].classList.remove('active');
+            
+            currentCharacterIndex = index;
+            
+            slides[currentCharacterIndex].classList.add('active');
+            indicators[currentCharacterIndex].classList.add('active');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('animeModal').addEventListener('click', (e) => {
+            if (e.target.id === 'animeModal') {
+                closeModal();
+            }
+        });
+
+        document.getElementById('signInModal').addEventListener('click', (e) => {
+            if (e.target.id === 'signInModal') {
+                closeSignInModal();
+            }
+        });
+
+        document.getElementById('reviewModal').addEventListener('click', (e) => {
+            if (e.target.id === 'reviewModal') {
+                closeReviewModal();
+            }
+        });
+
+        // CHANGE: Added missing openReviewModal function
+        function openReviewModal(malId, title, imageUrl) {
+            currentAnimeForReview = {
+                malId: malId,
+                title: title,
+                imageUrl: imageUrl
+            };
+            
+            document.getElementById('reviewAnimeTitle').textContent = title;
+            document.getElementById('reviewModal').classList.add('active');
+            
+            // Clear form
+            document.getElementById('reviewRating').value = '';
+            document.getElementById('reviewText').value = '';
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModal').classList.remove('active');
+            currentAnimeForReview = null;
+        }
+
+        function handleReviewSubmit(event) {
+            event.preventDefault();
+            
+            if (!currentAnimeForReview) {
+                alert('Error: No anime selected for review');
+                return;
+            }
+            
+            const rating = document.getElementById('reviewRating').value;
+            const reviewText = document.getElementById('reviewText').value;
+            
+            // Get existing reviews
+            const reviews = JSON.parse(localStorage.getItem(REVIEWS_KEY) || '[]');
+            
+            // Add new review
+            reviews.push({
+                malId: currentAnimeForReview.malId,
+                title: currentAnimeForReview.title,
+                imageUrl: currentAnimeForReview.imageUrl,
+                rating: rating,
+                review: reviewText,
+                createdAt: new Date().toISOString()
+            });
+            
+            localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
+            
+            alert(`Your review for "${currentAnimeForReview.title}" has been submitted!`);
+            closeReviewModal();
+        }
+    </script>
+</body>
+</html>
